@@ -23,6 +23,9 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Filtertest.py" />
+    <Compile Include="Tasodifiy100ta copy.py" />
+    <Compile Include="Tasodifiy100ta.py" />
     <Compile Include="TEST_MALAKA_OSHIRISH Ketma-ket.py" />
     <Compile Include="Tasodifiy 100 ta .py" />
   </ItemGroup>
@@ -38,6 +41,10 @@
     </Interpreter>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="testax.xlsx" />
+    <Content Include="testped.xlsx" />
+    <Content Include="tests - Copy.xlsx" />
+    <Content Include="tests_dedup.xlsx" />
     <Content Include="tests.xlsx" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
