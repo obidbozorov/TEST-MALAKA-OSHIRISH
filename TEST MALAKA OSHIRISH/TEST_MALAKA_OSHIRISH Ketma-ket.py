@@ -6,7 +6,7 @@ from pathlib import Path
 
 EXCEL_PATH = "tests.xlsx"  # <- Excel faylingiz nomi
 SHEET_NAME = 0                # <- kerakli varaq (nom ham bo‘lishi mumkin)
-OUTPUT_HTML = "Jami ketma-ketlikda hamasi.html"     # <- natija
+OUTPUT_HTML = "Jami ketma-ketlikda hammasi.html"     # <- natija
 
 # Ustun nomini normalizatsiya qilish
 def norm(s: str) -> str:

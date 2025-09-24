@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test — avtomatik</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; background: #f8f9fa; }
+  h1 { margin: 0 0 16px; color: #2c3e50; }
+  .topbar { 
+    display: grid; grid-template-columns: 1fr auto auto auto auto; gap: 12px; align-items: center; 
+    margin-bottom: 20px; background: white; padding: 20px; border-radius: 12px; 
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .score-panel {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white; padding: 15px 20px; border-radius: 12px; 
+    text-align: center; min-width: 200px;
+  }
+  .score-big { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+  .score-small { font-size: 14px; opacity: 0.9; }
+  .qcard { 
+    border: 1px solid #e3e6ea; border-radius: 12px; padding: 20px; 
+    margin: 16px 0; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: transform 0.2s ease;
+  }
+  .qcard:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .qtitle { font-weight: 600; margin-bottom: 15px; font-size: 16px; line-height: 1.5; }
+  .options { display: grid; gap: 10px; }
+  button.opt {
+    border: 2px solid #e9ecef; border-radius: 10px; padding: 12px 16px; 
+    cursor: pointer; text-align: left; background: #fff; 
+    transition: all 0.2s ease; font-size: 14px; position: relative;
+  }
+  button.opt:hover { border-color: #6c757d; transform: translateX(4px); }
+  button.opt.correct { 
+    border-color: #28a745; background: #d4edda; color: #155724;
+    box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
+  }
+  button.opt.wrong { 
+    border-color: #dc3545; background: #f8d7da; color: #721c24;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.25);
+  }
+  button.opt:disabled { cursor: not-allowed; }
+  .msg { margin-top: 12px; font-size: 14px; font-weight: 500; }
+  .ok { color: #28a745; }
+  .bad { color: #dc3545; }
+  .muted { color: #6c757d; font-size: 14px; }
+  .btn { 
+    background: #007bff; color: white; border: none; padding: 10px 20px; 
+    border-radius: 8px; cursor: pointer; font-size: 14px; transition: background 0.2s;
+  }
+  .btn:hover { background: #0056b3; }
+  .progress-bar {
+    width: 100%; height: 8px; background: #e9ecef; border-radius: 4px; 
+    overflow: hidden; margin: 10px 0;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, #28a745, #20c997); 
+    transition: width 0.3s ease; width: 0%;
+  }
+  .final-result {
+    background: linear-gradient(135deg, #28a745, #20c997); color: white;
+    padding: 30px; border-radius: 15px; text-align: center; margin: 20px 0;
+    display: none;
+  }
+  .final-score { font-size: 48px; font-weight: bold; margin: 20px 0; }
+  .final-text { font-size: 18px; margin-bottom: 10px; }
+  .controls-inline { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .num-input { width:90px; padding:6px 8px; border:1px solid #ced4da; border-radius:8px; font-size:14px; }
+  .label { font-size:14px; color:#343a40; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1 style="margin-right:8px;">Test savollari</h1>
+
+  <div class="controls-inline">
+    <label for="questionCount" class="label">Savollar soni:</label>
+    <input type="number" id="questionCount" value="100" min="1" class="num-input" title="Nechta savol tanlanadi">
+  </div>
+
+  <div class="score-panel">
+    <div class="score-big" id="score">0 / 0</div>
+    <div class="score-small">To'g'ri javoblar</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress"></div>
+    </div>
+  </div>
+
+  <div class="muted" id="counter">0 ta savol</div>
+
+  <button class="btn" id="reshuffle" title="Bazadan qayta tanlash">Qayta tanlash</button>
+  <button class="btn" id="restart" style="background:#6c757d;" title="Natijalarni nolga tushirib, qaytadan tanlash">Qayta boshlash</button>
+</div>
+
+<div class="final-result" id="finalResult">
+  <div class="final-text">🎉 Test yakunlandi! 🎉</div>
+  <div class="final-score" id="finalScore">0%</div>
+  <div class="final-text" id="finalMessage">Ajoyib natija!</div>
+</div>
+
+<div id="container"></div>
+
+<script>
+const ALL = [{"question": "Tibbiyot xodimlarining kasb huquqbuzarliklari holatlarida qanday turdagi sud-tibbiy ekspertiza tayinlanadi", "correct": "komission", "wrongs": ["qayta", "kompleks", "qoshimcha"]}, {"question": "Hozirgi paytda qabul qilingan «Vrach xatosi» tushunchasiga kim ta’rif bergan:", "correct": "N.I.Pirogov", "wrongs": ["I.V.Davidovskiy", "I.I.Pavlov", "A.P.Gromov"]}, {"question": "Fuqarolar sog‘lig‘ini saqlash sohasida davlat siyosatini  ta’minlash kimning tasarrufiga kiradi?", "correct": "Vazirlar Mahkamasi;", "wrongs": ["Sog‘liqni saqlash vazirligi", "Joylardagi Davlat boshqaruv idoralari;", "Maxala"]}, {"question": "Tibbiy aralashuv natijasida yuzaga kelgan va vrach oldindan ko‘rishi va bartaraf etishi mumkin bo‘lmagan tasodifiy holatlar bilan bog‘liq noxush oqibat qanday nomlanadi:", "correct": "baxtsiz hodisa", "wrongs": ["vrach xatosi", "o‘z kasb vazifalarini lozim darajada bajarmaslik", "sovukkonlik;"]}, {"question": "Deontologiya» tushunchasi kim tomonidan taklif etilgan?", "correct": "Bentam", "wrongs": ["Gippokrat;", "Laroshfuko;", "Avdeev"]}, {"question": "Gippokrat modelining asosiy prinsipi", "correct": "ziyon keltirma", "wrongs": ["ezgulik qil", "burchga rioya qil", "otadek g‘amxo‘rlik"]}, {"question": "Jamiyatda o‘zini tutish me’yorlari va tamoyillari, ma’naviy qadriyatlar haqidagi fan - bu", "correct": "Etika", "wrongs": ["Deontologiya", "Dialektika", "Ahloq"]}, {"question": "Gippokrat qasamyodining dastlabki qismi  bag‘ishlangan:", "correct": "Ustozlarga", "wrongs": ["Bemorlarga", "Hamkasblarga", "Ota-onalarga"]}, {"question": "O‘zRda sog‘liqni saqlash tizimini isloh etish davlat dasturi qachon qabul qilingan?", "correct": "10.11.1998y", "wrongs": ["29.08.1996y", "26.04.1996y", "24.06.1999y"]}, {"question": "«Fuqarolar sog‘lig‘ini saqlash haqida»gi O‘zR qonuni qachon qabul qilingan?", "correct": "29.08.1996y", "wrongs": ["10.11.1998y", "26.04.1996y", "09.11.1995y"]}, {"question": "S- reaktiv oqsil", "correct": "to‘qima nekrozi, yallig‘lanish jarayonida paydo bo‘ladi", "wrongs": ["me’yorda bo‘ladi, yallig‘lanishda kamayadi", "kasallik avj olganda kamayadi", "anemiyada paydo bo‘ladi"]}, {"question": "Qon zardobida plazmadan farqli ravishda uchramaydi", "correct": "fibrinogen", "wrongs": ["albumin", "SRB", "komplement"]}, {"question": "Oqsil tuzilishini asosini tashkil qiladi", "correct": "polipeptid zanjir", "wrongs": ["ketokislotalar bog‘lanishi", "nuklein kislotalar zanjiri", "subbirliklar"]}, {"question": "Gipoglikemik ta’sirga ega", "correct": "insulin", "wrongs": ["androgenlar", "noradrenalin", "somatotrop gormon"]}, {"question": "Qandli diabetga shubha bo‘lganda qaysi test aniqlanadi", "correct": "qonda glyukoza", "wrongs": ["siydikda glyukoza", "AST", ".ALT"]}, {"question": ". Lipidlar asosan qaerda so‘riladi", "correct": "ingichka ichaklarda", "wrongs": ["og‘iz bo‘shlig‘ida", "me’dada", "12-barmoqli ichakda"]}, {"question": "Degidratatsiyaga olib keluvchi omillar", "correct": "suvsizlanish", "wrongs": ["qonda osmolyarlikning oshishi", "qon zardobida insulinni pasayishi", "qon zardobida glyukoza konsentratsiyasining pasayishi"]}, {"question": "Atsidoz ni aniqlash uchun tekshiriladi", "correct": "рH miqdori", "wrongs": ["xloridlar", "kaliy kaliy", ".natriy.natriy"]}, {"question": "Gipofiz oldingi qismda hosil bo‘ladi", "correct": "AKTG", "wrongs": ["vazopresin", "tiroksin", "glyukagon glyukagon"]}, {"question": "Raxit qaysi vitamin yetishmaganda rivojlanadi", "correct": "vitamin D", "wrongs": ["vitamin V1", "vitamin V12", "vitamin S"]}, {"question": "Ovqat tarkibida askorbin kislota tanqisligi nimaga olib keladi", "correct": "singa", "wrongs": ["xilez", "beri-beri kassaligiga", "anemiya"]}, {"question": ".Disproteinemiya bu-", "correct": "plazmadagi oqsillar fraksiyasi nisbatining buzilishi", "wrongs": ["umumiy oqsillarning oshishi", "globulinlarni oshishi", "fibrinogenning kamayishi"]}, {"question": "Glyukozuriya glyukoza miqdori qonda qaysi holatda uchrashi mumkin", "correct": "11.9 mmol/l", "wrongs": ["5.5 mmol/l", "4,7 mmol/l", "7,1 mmol/l"]}, {"question": "rN –bu", "correct": "vodorod ionlari konsentratsiyasini manfiy o‘nlamchi logarifm belgisi", "wrongs": ["gidroksil guruhlar konsentratsiyasi", "vodorod ionlari konsentratsiyasi", "polikarbonatlar"]}, {"question": "Alkaloz xarakterlanadi", "correct": "qonda рН oshishi bilan", "wrongs": ["qonda laktatlar oshishi bilan", "qonda glyukozani kamayishi bilan", "qonda Н+ konsentratsiyasi oshishi bilan"]}, {"question": "Atsidoz xarakterlanadi", "correct": "qonda rn kamayishi bilan", "wrongs": ["qonda laktatlar kamayishi bilan", "qonda glyukozani kamayishi bilan", "qonda ON konsentratsiyasi kamayishi bilan"]}, {"question": "Kislota- ishqor muvozanat doimiyligini ushlab turadi", "correct": "buyraklar", "wrongs": ["suyak to‘qimasi", "miokard", "jigar"]}, {"question": "Ovqat hazm qilish trakti barcha qismi shilliq qavatida uchraydi", "correct": "qadahsimon mukotsitlar", "wrongs": ["bosh hujayralar", "qoplovchi hujayralar", "oralik hujayralar"]}, {"question": "Seroz qavatlar hujayra elementi", "correct": "mezoteliy", "wrongs": ["neytrofil", "limfotsit", "makrofag"]}, {"question": "Hujayra osti organellasi hisoblanadi", "correct": "yadrocha", "wrongs": ["mitoxondriya", "lizosoma", "goldji apparati"]}, {"question": "Mitoxondriyalar hujayrani nima bilan ta’minlaydi", "correct": "ATF sintezlaydi", "wrongs": ["anaerob glikoliz", ".detoksikatsiya", ".sekret ishlab chiqaradi"]}, {"question": "Qon hosil bo‘lishida qatnashuvchi o‘zak hujayra qaysi hujayra morfologiyasiga ega", "correct": "kichik limfotsit", "wrongs": ["blast hujayra", "monotsit", "fibroblast"]}, {"question": ".\"anizotsitoz\" termini bildiradi", "correct": "turli diametrdagi eritrotsitlar", "wrongs": ["turli shakldagi eritrotsitlar", "intensivlikda bo‘yalgan eritrotsitlar", "turli eritrotsitlarning kam miqdori turli"]}, {"question": "Eritrotsitlarning maxsus komponenti", "correct": "gemoglobin", "wrongs": ["glikogen", ".ATF", "temir"]}, {"question": "Leykozlarda \"klon\" kelib chiqishga ega deganda nima tushuniladi", "correct": "mutatsiyaga uchragan hujayra avlodi", "wrongs": ["leykoz hujayralar anaplaziyasi", "hujayralarning yangi xususiyatlarga ega bo‘lishi", "leykoz hujayralar ko‘payishi"]}, {"question": "Buyraklarning asosiy struktur – funksional birligi-bu", "correct": "nefron", "wrongs": ["kanalcha", "koptokcha", ".jomcha"]}, {"question": ".Gemoglobinning oqsil qismi", "correct": "globin", "wrongs": ["albumin", "gaptoglobin", "transferrin"]}, {"question": "Yadroning hujayrada bajaradigan funksiyasi", "correct": "genetik axborot tashish va realizatsiyasini ta’minlash", "wrongs": ["ATF sintezi", "fermentlarni aktivlash", "oqsil sintezi"]}, {"question": "Eritrotsitlarning maxsus komponenti", "correct": "gemoglobin", "wrongs": ["glikogen", "glyutation-reduktaza", "temir"]}, {"question": ".Ribosomalarda sintezlanadi", "correct": "aminokislotalar", "wrongs": ["DNK", ".RNK", "oqsil"]}, {"question": "Ginekologiyada sitologik skriningning maqsadi", "correct": "rak oldi va erta o‘smalarni aniqlash", "wrongs": ["gormonal holatni aniqlash", "bepushtlikni yo‘qotish", "bachadon bo‘yinchasining tarqoq shakldagi o‘smalarini aniqlash"]}, {"question": "Ribosomalarning asosiy funksiyasi", "correct": "RNK sntezi", "wrongs": ["glikogen sintezi", "oqsil sintezi", "ajratuvchi"]}, {"question": "Genetik axborot joylashadi", "correct": "yadro DNKda", "wrongs": ["yadro membranasida", "yadrochada", "nukleoplazmada"]}, {"question": "Yadrocha asosan saqlaydi", "correct": "RNK", "wrongs": ["glikogen", ".DNK", "yog‘"]}, {"question": "Gemoglobinning vazifasi", "correct": "kislorod va SO2 transporti", "wrongs": ["metobalitlar transporti metobalitlar transporti", ".plastik.plastik", "energetik"]}, {"question": "Laboratoriya analizi baxolash qaysi bosqichda amalga oshiriladi", "correct": "Preanalitik;", "wrongs": ["Analitik;", "Postanalitik;", "Preanalitik va analitik;"]}, {"question": "Bachadon shilliq qavati qanday epiteliy bilan qoplangan", "correct": "silindrik epiteliy", "wrongs": ["ko‘p qatorli xilpillovchi epiteliy", "o‘tuvchi epiteliy", "ko‘p qavatli yassi muguzlanuvchi epiteliy"]}, {"question": "O‘smaning qaysi gistologik turida preparatlarda kattalashgan, giperxrom yadroli va sitoplazmada vakuolizatsiyasi bo‘lgan bezsimon strukturalar aniqlanadi", "correct": "adenokarsinoma", "wrongs": ["yassi hujayrali muguzlanuvchi rak", "yassi hujayrali muguzlanmaydigan rak yassi hujayrali muguzlanmaydigan rak", "mayda hujayrali rak"]}, {"question": "O‘smaning qaysi gistologik turida preparatlarda dumaloq, oval, uzunchoq giperxrom yadroli va sitoplazmasida muguzlanish alomatlari bo‘lgan hujayralar aniqlanadi", "correct": "yassi hujayrali muguzlanuvchi rak", "wrongs": ["adenokarsinoma", "mayda hujayrali rak", "yassi hujayrali muguzlanmaydigan rak"]}, {"question": "Этика атамаси ким томонидан киритилган?", "correct": "Аристотель", "wrongs": ["Бэкон", "Гиппократ", "Бентам"]}, {"question": "Инсонлар ўртасидаги муносабатларни тартибга солувчи ҳулк-атвор тамойиллари ва меъёрлар, қадриятлар ва идеалларнинг мажмуи – бу:", "correct": "Аҳлоқ", "wrongs": ["Деонтология", "Этика", "Тарбия"]}, {"question": "“Беморга зиён келтиришига йўл қўйма” принципи  ким томонидан илгари сурилган?", "correct": "Абу Амрон муса бин Маъмун", "wrongs": ["Парацельс", "Гиппократ", "Бентам"]}, {"question": "Гиппократнинг қайси асарида кўрсатилган тиббий хизмат учун ҳақ олиш масаласи келтирилган?", "correct": "“Тузуклар”", "wrongs": ["“Қасамёд”", "“Врач ҳақида”", "“Қонун”"]}, {"question": "Murda sud-tibbiy tekshiruvining patalogo-anatomik tekshiruvlardan farqi?", "correct": "Tekshiruv maqsadi va prostessual asoslarga ko‘ra", "wrongs": ["Faqat prostessual asoslargako‘ra", "Ayrim tekshiruv maqsadilariga ko‘ra", "Farqlanmaydi"]}, {"question": "Murdani topilgan joyida ko‘zdan kechirishda statik bosqichda nimalar o‘rganiladi?", "correct": "Murda holati va vaziyati", "wrongs": ["Kiyimlarning cho‘ntaklaridagi narsalar", "Ashyoviy dalillarning xususiyatlari", "To‘ģri ichakdagi harorat"]}, {"question": "Asfiksiyada yurak qorinchalarining qon bilan to‘lishi kuzatiladi?", "correct": "Yurakning o‘ng tomonida", "wrongs": ["Yurakning ikkala qorinchasida", "Qorinchalarda qon kamayadi", "Yurakning chap qorinchasida"]}, {"question": "O‘limdan qancha vaqtdan so‘ng sud-tibbiy ekspertiza o‘tkazishga rasman ruxsat berilgan?", "correct": "Dastlabki murda belgilari paydo bo‘lgandan so‘ng", "wrongs": ["4 soatdan so‘ng", "10 soatdan so‘ng", "Qarindoshlari rozilik bergandan so‘ng"]}, {"question": "Qanday holatlarda murdani sud-tibbiy tekshiruvi o‘tkaziladi?", "correct": "Barcha zo‘raki o‘lim holatlarida va unga shubha bo‘lganda", "wrongs": ["Stastionardazo‘rakio‘limholatlarida", "Davolovchi vrach tomonidan aniqlangan uydagi o‘lim holatlarida", "Stastionarda davolanish jarayonida tashhis aniqlanganda"]}, {"question": "Myuller-gekkel qonunini ta’riflab bering?", "correct": "Filogenetik yosh a’zo va to‘qimalar oldin o‘ladi", "wrongs": ["Yurak igardan oldino‘ladi", "Jigar o‘pkadan oldin o‘ladi", "Yurak o‘pkadan oldin o‘ladi"]}, {"question": "Qaysi belgi cho‘kish haqida ishonchliroq dalolat beradi?", "correct": "Bo‘yrak va taloqda diatom", "wrongs": ["Barcha a’zolarning keskin to‘laqonligi", "Teri qavatining masterastiyasi", "Tarde doģining mavjudligi"]}, {"question": "Transplantastiya uchun a’zo va to‘qimalar olishni reglamentlovchi O‘zR JK moddasi?", "correct": "133", "wrongs": ["127", "123", "138"]}, {"question": "Asfiksiya – bu…?", "correct": "Gipoksiya, giperkapniya", "wrongs": ["Anoksiya, gipokapniya", "Gipoksiya, gipokapniya", "Anoksiya, giperkapniya"]}, {"question": "Murdaning patologo-anatomik tekshiruvdan o‘tkazishdan maqsad?", "correct": "O‘lim sababini aniqlash", "wrongs": ["Zo‘raki o‘lim belgilari mavjudligini tasdiqlash yoki inkor etish", "Klinik tashhisning to‘ģriliginianiqlash", "Davolash defektlarini aniklash"]}, {"question": "Huquqning ma’lum bir sohasiga taalluqli qonunlar to‘plami?", "correct": "Kodeks", "wrongs": ["Nizom", "Yo‘riqnoma", "Qoida Qoida"]}, {"question": "Komission ekspertiza tayinlash О’z Res jpk qaysi moddasida ko‘zda tutilgan?", "correct": "177", "wrongs": ["175", "178", "181"]}, {"question": "Tibbiyot hodimlaridan kim voqea joyini ko‘zdan kechirishga jalb etilishi mumkin?", "correct": "Har qanday vrach", "wrongs": ["Vrach-stomatolog", "Feldsher", "Uchastkavrachi"]}, {"question": "Nozo‘raki o‘lim deganda nima tushuniladi?", "correct": "Turli xil kasalliklar natijasidagi o‘lim", "wrongs": ["Avtotravmanatijasidagio‘lim", "Zaharlanishnatijasidagio‘lim", "Mexanikasfiksiyanatijasidagio‘lim"]}, {"question": "Zo‘raki o‘lim deganda nima tushuniladi?", "correct": "Tashqi muhit omillari ta’siridan o‘lim", "wrongs": ["Soģlomlik fonida yashirin kechuvchi kasallik natijasida o‘lim", "Baxtsiz hodisa natijasidagi o‘lim", "Tashhis aniqlangan va hayot uchun xavfsiz bo‘lgan kasalliklardan"]}, {"question": "Evtanaziya bu nima?", "correct": "O‘layotgan shaxsning a’zob, qiynoqlarini engillashtirish", "wrongs": ["O‘lim vaqtini uzaytirish haqidagi fan", "A’zolarni tiriltirish haqidagi fan", "O‘limni o‘rganuvchi fan"]}, {"question": "Autoliz yuzaga keladi?", "correct": "Lizosoma fermentlari ta’sirida", "wrongs": ["Ovqat hazm qilish fermentlari ta’sirida", "Mitoxondriyaning parchalanish mahsulotlari ta’sirida", "Yukori hararot ta’sirida"]}, {"question": "Kefalogematoma – bu belgi?", "correct": "Tuģruq travmasi", "wrongs": ["Etuk emaslik belgisi", "Etuklik belgisi", "O‘lik tuģilganlik belgisi"]}, {"question": "Tibbiyot xоdimlаri jinоiy jаvоbgаrlikkа tоrtilgаn bаrchа hоlаtlаrdа sud-tibbiy ekspеrtizа tаyinlаnаdimi?", "correct": "Hаmmа hоlаtlаrdа", "wrongs": ["Аyrim hоlаtlаrdа", "Аtаylаb kilingаn hоlаtlаrdа", "Аybi bulgаn hоlаtlаrdа"]}, {"question": "Tibbiy yordam nuqsoni tushunchasi kim tomonidan foydalaniladi?", "correct": "Ekspеrtlar komissiyasi", "wrongs": ["Tеrgovchi", "Sudya", "Surishtiruvchi"]}, {"question": "Tibbiy yordam nuqsonlarining sub’еktiv sababini ko’rsating:", "correct": "Bеmorga e’tiborning еtarli emasligi", "wrongs": ["Kеch tashxis ko’yish", "Lozim bulgan asbob-anjomning yukligi", "Kasallikning atipik kеchishi"]}, {"question": "Tibbiy yordam nuqsonlarining asosiy ob’ektiv sababini ko’rsating:", "correct": "Vrachga kеch murojaat etish", "wrongs": ["Lozim bulgan davolash va diagnostik ashyolarning yo’qligi", "Bеmorni noto’liq tеkshirish", "Kеch tashxis qo’yish"]}, {"question": "«fuqarolar sog’lig’ini saqlash haqida»gi qonunning qaysi moddasida bemor huquqi bayon еtilgan?", "correct": "24 modda", "wrongs": ["18 modda", "21 modda", "27 modda"]}, {"question": "O’zr konstitutsiyasining fuqarolar huquq va еrkinliklari tengligini kafolatlagan moddasi?", "correct": "18 modda", "wrongs": ["16 modda", "17 modda", "19 modda"]}, {"question": "Vrach qasamyodi «fuqarolar sog’lig’ini saqlash haqida»gi qonunning qaysi moddasida keltirilgan?", "correct": "44 modda", "wrongs": ["42 modda", "43 modda", "46 modda"]}, {"question": "14 yoshga to’lmagan bemorlarning ota-onasi yoki qonuniy vakili bo’lmagan holatlarda tibbiy yordam ko’rsatish masalasini kim hal еtadi?", "correct": "Vrachlar konsiliumi", "wrongs": ["Navbatchi vrach", "Bosh vrach", "Kasaba uюshmasi"]}, {"question": "Shifokor siri «fuqarolar sog’lig’ini saqlash haqida»gi qonunning qaysi moddasida keltirilgan?", "correct": "45 modda", "wrongs": ["42 modda", "46 modda", "47 modda"]}, {"question": "Tibbiy aralashuv natijasida юzaga kelgan va vrach oldindan ko’rishi va bartaraf еtishi mumkin bo’lmagan tasodifiy holatlar bilan bog’liq noxush oqibat qanday nomlanadi:", "correct": "Baxtsiz hodisa", "wrongs": ["Vrach xatosi", "O’z kasb vazifalarini lozim darajada bajarmaslik", "Sovukkonlik"]}, {"question": "Vrachning vijdonan adashishi –bu:", "correct": "Vrach xatosi", "wrongs": ["Mansabga sovuqqonlik", "Baxtsiz hodisa", "O’z kasb vazifalarini lozim darajada bajarmaslik"]}, {"question": "Quyidagilardan qaysilari ma’muriy jazo hisoblanmaydi?", "correct": "Xayfsan", "wrongs": ["Jarima", "Maxsus huquqdan mahrum qilish", "Xammasi togri"]}, {"question": "O’zr «jinоyаt kоdеksi»ning qаysi mоddаsidа tаnоsil kаsаlliklаri yoki оits tаrqаtgаnligi uchun jаvоbgаrlik ko’zdа tutilgаn?", "correct": "113 mоddа", "wrongs": ["112 mоddа", "115 mоddа", "265 mоddа"]}, {"question": "O’zr «jinоyаt kоdеksi»ning qаysi mоddаsidа kаsbiy vаzifаsini lоzim dаrаjаdа bаjаrmаgаnligi  uchun jаvоbgаrlik ko’zdа tutilgаn?", "correct": "116 mоddа", "wrongs": ["117 mоddа", "118 mоddа", "181 mоddа"]}, {"question": "Качон ва ким томонидан «специфик бармок излари»  одам  ДНК си назарияси таклиф этилган:", "correct": "Джеффрис 1985 г", "wrongs": ["П. Гилл, 1986 г", "П. Иванов, 1991", "S. Sonson, 1984"]}, {"question": "Наслий информatsiyani unversal tashuvchi kim xisoblanadi.", "correct": "DNK", "wrongs": ["Polimeraza", "RNK", "Nukleaza"]}, {"question": "«Genotip» nima?", "correct": "organizmdagi genlar yigindisi", "wrongs": ["eritrotsitlar sistemasidagi barcha antigenlar", "ferment sistemasidagi barcha antigenlar", "leykotsitlar sistemasidagi barcha antigenlar"]}, {"question": "«fenotip» nima?", "correct": "Organizmning tashki va ichki kurinishining yigindisi va tarkibi", "wrongs": ["Organizmning tashki va ichki kurinishining antigenlar yigindisi", "Maxsus kurinishga ega bulgan organizmning tashki va ichki kurinishi yigindisi", "Organizmning tashki va ichki kurinishining gurux mansublik yigindisi"]}, {"question": "DNK (dezoksiribonukminovaya kislota) nima?", "correct": "bu genetik matritsa", "wrongs": ["- bu fermentlar matritsasi", "bu antigen matritsasi", "bu nukleotidlar matritsasi"]}, {"question": "«Mutatsiya» nima?", "correct": "Tashki ta’sir o‘zgarishi natijasida yangi biologik belgilarning yoki organizmning tarkibiy uzgarshlarining paydo bulishi.", "wrongs": ["Tashki va ichki faktorlarning o‘zgarishiga karamasdan organizm o‘zining turg‘unligini saqlab qolishi.", "Tashki faktor o‘zgarishi natijasida organizmda xech kanday biologik o‘zgarishlar sodir bo‘lmaydi.", "inson organizmida uzgarishlarning vijudga kelishi"]}, {"question": "Genetik usullar  sud tibbiyot ekspertizasining 2 ta xolatlarida effektivlikka ega", "correct": "Shaxs identifikatsiyasi va biologik karindoshlikni aniklash.", "wrongs": ["Identifikatsiya antigen va antitela", "Guruxli va tipik antigenlarni aniklash.", "Tur va guruxga tegishli anitgenlarni aniklash."]}, {"question": "Kachon va kim tomonidan «spesifik barmok izlari»  odam  DNK si nazariyasi taklif etilgan:", "correct": "Djeffris 1985 g", "wrongs": ["P. Gill, 1986 g", "P. Ivanov, 1991", "S. Sonson, 1984"]}, {"question": "Nasliy informatsiyani unversal tashuvchi kim xisoblanadi.", "correct": "DNK", "wrongs": ["Polimeraza", "RNK", "Nukleaza"]}, {"question": "«Genotip» nima?", "correct": "organizmdagi genlar yigindisi", "wrongs": ["eritrotsitlar sistemasidagi barcha antigenlar", "ferment sistemasidagi barcha antigenlar", "leykotsitlar sistemasidagi barcha antigenlar"]}, {"question": "«fenotip» nima?", "correct": "Organizmning tashki va ichki kurinishining yigindisi va tarkibi", "wrongs": ["Organizmning tashki va ichki kurinishining antigenlar yigindisi", "Maxsus kurinishga ega bulgan organizmning tashki va ichki kurinishi yigindisi", "Organizmning tashki va ichki kurinishining gurux mansublik yigindisi"]}, {"question": "DNK (dezoksiribonukminovaya kislota) nima?", "correct": "bu genetik matritsa", "wrongs": ["- bu fermentlar matritsasi", "bu antigen matritsasi", "bu nukleotidlar matritsasi"]}, {"question": "«Mutatsiya» nima?", "correct": "Tashki ta’sir o‘zgarishi natijasida yangi biologik belgilarning yoki organizmning tarkibiy uzgarshlarining paydo bulishi.", "wrongs": ["Tashki va ichki faktorlarning o‘zgarishiga karamasdan organizm o‘zining turg‘unligini saqlab qolishi.", "Tashki faktor o‘zgarishi natijasida organizmda xech kanday biologik o‘zgarishlar sodir bo‘lmaydi.", "inson organizmida uzgarishlarning vijudga kelishi"]}, {"question": "Genetik usullar  sud tibbiyot ekspertizasining 2 ta xolatlarida effektivlikka ega", "correct": "Shaxs identifikatsiyasi va biologik karindoshlikni aniklash.", "wrongs": ["Identifikatsiya antigen va antitela", "Guruxli va tipik antigenlarni aniklash.", "Tur va guruxga tegishli anitgenlarni aniklash."]}, {"question": "Kachon va kim tomonidan «spesifik barmok izlari»  odam  DNK si nazariyasi taklif etilgan:", "correct": "Djeffris 1985 g", "wrongs": ["P. Gill, 1986 g", "P. Ivanov, 1991", "S. Sonson, 1984"]}, {"question": "Nasliy informatsiyani unversal tashuvchi kim xisoblanadi.", "correct": "DNK", "wrongs": ["Polimeraza", "RNK", "Nukleaza"]}, {"question": "«Genotip» nima?", "correct": "organizmdagi genlar yigindisi", "wrongs": ["eritrotsitlar sistemasidagi barcha antigenlar", "ferment sistemasidagi barcha antigenlar", "leykotsitlar sistemasidagi barcha antigenlar"]}, {"question": "Jamiyat uchun havfli harakat ehtiyotsizlik natijasida sodir etilgan jinoyat deb ataladi:", "correct": "o‘z-o‘ziga ortiqcha ishonish va beparvolik natijasida sodir etilgan bo‘lsa", "wrongs": ["o‘z-o‘ziga ortiqcha ishonish natijasida sodir etilgan bo‘lsa", "beparvolik natijasida sodir etilgan bo‘lsa", "bila turib sodir etilgan bo‘lsa;"]}, {"question": "Komission ekspertiza xulosasini kim baholaydi?", "correct": "ekspertiza tayinlagan idora", "wrongs": ["sud;", "prokuror", "advokat;"]}, {"question": "Xususiy tibbiy amaliyot bilan shug‘ullanish uchun litsenziya berish kimning tasarrufiga kiradi?", "correct": "Sog‘liqni saqlash vazirligi", "wrongs": ["Vazirlar Mahkamasi", "Joylardagi Davlat boshqaruv idoralari;", "Ijtimoiy ta’minot vazirligi"]}, {"question": "Suqrot qanday moddadan zaharlangan:", "correct": "sikuta", "wrongs": [". strixnin", "simob", "sianid"]}, {"question": "Botulizm taalluqli", "correct": "toksikoinfeksiyalarga", "wrongs": [". intoksikasiyaga", ".yukumli kasallik", "somatik kasallik"]}, {"question": "Gaptoglobin (Hp) qanday tizimga mansub:", "correct": "zardob", "wrongs": ["leykotsitar", "endokrin", "ferment"]}, {"question": ". Rh antigeni qaysi tizimga xos:", "correct": "eritrotsitar", "wrongs": ["leykotsitar", "ferment", "to‘qima"]}, {"question": "Ko‘z gavxari qabariqligining o‘zgaruvchanligi:", "correct": "akkomodasiya", "wrongs": ["adaptasiya", "-konvergensiya", "konstipasiya"]}, {"question": "Ko‘z olmasining pardalari", "correct": "tunica fibrosa", "wrongs": ["tunica serosa", "tunica muscularis", "tunica mucosa"]}, {"question": "Buyrakning anatomik birligi", "correct": "nephron", "wrongs": ["acinus", "lobulis", "acinus"]}, {"question": "Umurtqalarda nimalar yo'q?", "correct": "caput", "wrongs": ["arcus", "processus", "incisurae"]}, {"question": "Konstruktiv faoliyat – bu", "correct": "o‘quv materiali, pedagogik jarayon, harakatlar rejasi, talabalarning reaksiyasini bashoratlash", "wrongs": ["harakatlar tizimi, talabalar jamoasi, hamkorlikdagi faoliyat", "o‘qituvchining o‘quvchi, o‘qituvchilar va ota-onalar bilan munosabati", "o‘quv-pedagogik jarayon, ta’limni rejalashtirish va bashoratlash"]}, {"question": "Tashkiliy faoliyat – bu", "correct": "harakatlar tizimi, talablar jamoasi, hamkorlikdagi faoliyat", "wrongs": ["o‘quv materiali, pedagogik jarayon, harakatlar rejasi, talabalarning reaksiyasini bashoratlash", "o‘quv-pedagogik jarayon, ta’limni rejalashtirish va bashoratlash"]}, {"question": "Kommunikativ faoliyat – bu", "correct": "o‘qituvchining o‘quvchilar, o‘qituvchilar, ota-onalar bilan munosabati", "wrongs": ["harakatlar tizimi, o‘quvchi jamoa, birgalikdagi faoliyat", "o‘quv materiali, pedagogik jarayon, harakatlar rejasi, o‘quvchilar reaksiyasini bashoratlash", "o‘quv va pedagogik jarayon, ta’limni rejalashtirish va bashoratlash"]}, {"question": "Samarali pedagogik faoliyatning asosiy maqsadi", "correct": "ma’lumotni yetkazib berishni o‘rgtish", "wrongs": ["ma’lumotga ega bo‘lishni o‘rgatish", "ma’lumotni taqdim qilaolishlik", "o‘qish, bilish va bajara olishga o‘rgatish"]}, {"question": "Pedagogning kasbiy rivojlanishining bir qismi bo‘lib hisoblanadi", "correct": "o‘z-o‘zini o‘qitish ishi", "wrongs": ["kasbiy funksiyalar", "mustaqil shakllanish", "o‘ziga nisbatan tanqid"]}, {"question": "Pedagogning o‘zini rivojlantirish va takomillashtirishning asosiy shakllari", "correct": "individual ish, ikkinchi oliy ma’lumot, kvalifikatsiyasini oshirish, pedagogik jamoatchilik", "wrongs": ["individual grafik, qo‘shimcha ma’lumot, qayta kvalifikatsiya, pedagogik faoliyat", "individual o‘qish, oliy ma’lumot, kvalifikatsiyani oshirish, pedagogik nashrlar", "individual yondashish, ikkinchi pedagogik ma’lumot, motivatsiyani oshirish, pedagogik mahora"]}, {"question": "O‘rganilayotgan kursda o‘quv materiali alohida bloklar bilan berilsa – bu", "correct": "modul", "wrongs": ["masofaviy ta’lim", "virtual-trening texnologiyasi", "trening texnologiyasi"]}, {"question": "O‘qituvchi va o‘quvchini vaqt makonida ajratish, zamonaviy o‘quv-uslubiy materiallarni qo‘llash – bu", "correct": "masofaviy ta’lim", "wrongs": ["trening texnologiyasi", "modul", "virtual-trening texnologiyasi"]}, {"question": "Virtual o‘qitish texnologiyasiga to‘g‘ri berilgan tarifni belgilang.", "correct": "o‘quv materialini simulyatorlar yordamida modellashtirish.", "wrongs": ["o‘quv materialini simulyatorlar yordamida tizimlashtirish.", "ilmiy va ijodiy ishlarni simulyatorlar yordamida modellashtirish.", "ijodiy materialini simulyatorlar yordamida modellashtirish."]}, {"question": "Elektron ma’ruzalar, veb-seminarlar uzluksiz tibbiy ta’limning qaysi bo‘limiga kiradi?", "correct": "masofadan o‘qitish", "wrongs": ["mustaqil o‘rganish", "to‘g‘ridan-to‘g‘ri o‘qitish", "«kontakt» o‘qitish"]}, {"question": "An’anaviy integratsiyalashgan o‘quv mashg‘ulotlariga kiradi", "correct": "ma’ruzalar, seminarlar, amaliy ishlar", "wrongs": ["ochiq dars, seminarlar, amaliy ishlar", "ochiq ma’ruza, seminarlar, amaliy ishlar, dasturlar", "ma’ruzalar, seminarlar, amaliy ishlar, o‘quv rejalar"]}, {"question": "Trenajyorlardan foydalangan holda o‘quv materiallarini modellashtirish – bu", "correct": "virtual-trening texnologiyasi", "wrongs": ["modul", "moderatsiya uslubi", "masofaviy ta’lim"]}, {"question": "Uzluksiz tibbiy ta’limning asosiy funksional bo‘limlari", "correct": "bevosita, masofaviy va mustaqil ta’lim olish", "wrongs": ["bilvosita, masofaviy va virtual ta’lim olish", "bevosita, virtual va modulli ta’lim olish", "bilvosita, mustaqil va majburiy ta’lim"]}, {"question": "Fanlararo integratsiya nimaga asoslanadi?", "correct": "ta’limning kompleksli tizimiga", "wrongs": ["ta’limning an’anaviy tizimiga", "ta’limning norasmiy tizimiga", "ta’limning izchillik tizimiga"]}, {"question": "Fanlararo integratsiyaning uslubiy negizi bo‘lib ... hisoblanadi", "correct": "integrativ yondashish", "wrongs": ["an’anaviy yondashish", "tizimli yondashish", "kompleks yondashish"]}, {"question": "Modulli integrallashgan kursni tuzishning maqsadi nima?", "correct": "fanlarning yaxlit kompleksini o‘rganish", "wrongs": ["fanlarning to‘liq kompleksini o‘rganish", "fanlarning kompleksli maqsadlarini o‘rganish", "maqsadga yo‘naltirilgan fanlarni o‘rganish"]}, {"question": "Quyidagi a'zolardan qaysi birida faqat xomila davrida qon yaratiladi:", "correct": "jigarda", "wrongs": ["suyak kumigida", "taloqda", "limfa tugunida"]}, {"question": "Pedagogikaning rivojlanishi nimaga bog‘liq?", "correct": "o‘sib kelayotgan avlodni shakllantirishga nisbatan jamiyat ehtiyojiga", "wrongs": ["XX asrdagi bir qator ilmiy-texnik inqiloblarga", "eng yaxshi namoyandalarning quyi ijtimoiy qatlamlarni rivojlantirish muammolariga bo‘lgan e’tibori", "insonning avlodni o‘qitishga bo‘lgan ongli ehtiyoji"]}, {"question": "Modulli integratsiyalashgan kursni tashkil etishdan maqsad ?", "correct": "integratsiyalashgan vositalar yordamida fanlarning bir butun kompleksini o‘rganishni shakllantirishdir.", "wrongs": ["gnoseologik, kommunikativ, boshqaruv va faolliyatlilik jihatlarini olgan bilimlar, mahorat, ko‘nikmalarning bazaviy komplekslarini shakllantirish", "aksiologik, kognitiv, boshqaruv va faolliyatlilik jihatlarini olgan bilimlar, mahorat, ko‘nikmalarning bazaviy komplekslarini shakllantirish", "integratsiyalashmagan vositalar yordamida fanlarning bir butun kompleksini o‘rganishni shakllantirishdir."]}, {"question": "Fanlararo tarmoqli o‘quv-uslubiy majmua materialiga kiradi", "correct": "berilganlarning barchasi to‘g‘ri", "wrongs": ["fanning ishchi dasturi", "nazorat qilish va o‘zini o‘zi boshqarish uchun testlar", "bibliografik ro‘yxat va Internet-resurslar"]}, {"question": "Fanlararo integratsiyani muvaffaqiyatli amalga oshirish uchun quyidagilar qaysi biri zarur?", "correct": "o‘qitish ishining an’anaviy muolajalari va shakllarini ijodiy qayta ko‘rib chiqish", "wrongs": ["amaliy va laboratoriya ishlarini bajarish bo‘yicha ko‘rsatmalar", "imtihon yoki test sinovlariga tayyorgarlik ko‘rish uchun savollarning namunalari", "bibliografik ro‘yxat va Internet-resurslar; elektron ma’ruzalar kursi"]}, {"question": "Tahlil - bu …..", "correct": "aniq qaror qabul qilishga qaratilgan ish", "wrongs": ["agar qaror qabul qilinmasa, demak, yana tahlil qilishning zarurligidir", "aniq bir ilmiy yoki ijodiy ish muhokamasi", "bajarilgan ishning ijobiy va salbiy tomonlari ko‘rsatkichlari"]}, {"question": "“Pedagogika” atamasi kelib chiqish -", "correct": "yunon tilidan, «bola» + «yetaklash»", "wrongs": ["yunon tilidan, «bola» + «o‘qitish»", "lotin tilidan, «bola» + «tarbiyalash»", "xitoy tilidan, «bola» + «tarbiyalash»"]}, {"question": "Ta’lim – bu", "correct": "maqsadga yo‘naltirilgan tarbiya va o‘qitish jarayoni", "wrongs": ["o‘qituvchi va o‘quvchining o‘zaro muloqati", "davlat va munitsipal muassasalar tizimi", "tarbiyalash va o‘qitishga bo‘lgan maqsadli yo‘l"]}, {"question": "O‘zgarish sifatida yangilikni joriy qilish, bor narsani takomillashtirish va yaxshilash – bu", "correct": "innovatsiya", "wrongs": ["novatsiya", "modernizatsiya", "ratsionalizatsiya"]}, {"question": "Pedagogik tajribani o‘rganish va pedagogik ilmning yutuqlarini amaliyotga yetkazish ... negizini tashkil qiladi", "correct": "innovatsion ta’lim jarayoni", "wrongs": ["ta’lim jarayoni", "an’anaviy ta’lim jarayoni", "innovatsion pedagogik jarayon"]}, {"question": "Nazariy, amaliy doiradagi, shuningdek nazariy va amaliyot kesishmasida hosil bo‘lgan yangiliklarni qo‘llash ... natijasidir", "correct": "innovatsion jarayon", "wrongs": ["an’anaviy jarayon", "rivojlanish jarayoni", "ta’lim jarayoni"]}, {"question": "Suyak to’qimasini parchalaidi:", "correct": "osteoklastlar", "wrongs": ["fibroklastlar", "оsteoblastlar", "osteotsitlar"]}, {"question": "Osteon bu:", "correct": "naysimon suyakning struktur-funksional  birligi", "wrongs": ["suyak to’qimasining xujayrasi", "suyak to’qimasining oraliq moddasi", "suyak to’qimasining rivojlanish manbai"]}, {"question": "Ilm–fanning maqsadi -nima?", "correct": "haqiqatni izlash", "wrongs": ["yangilik yaratish", "ixtiro kilish", "tarixni urganish"]}, {"question": "Fanning qanaqa asosiy yo‘nalishlari mavjud?", "correct": "fan bilim, faoliyat, ijtimoiy institut sifatida", "wrongs": ["fan ta’limot, faoliyat, ijtimoiy institut sifatida", "fan bilim, faoliyat, ishlab chiqarish instituti sifatida", "fan ta’limot, faoliyat, iqtisodiy institut sifatida"]}, {"question": "Ilmiy faoliyat maqsadi:", "correct": "yangi ilmiy bilimga ega bo‘lish", "wrongs": ["tadqiqotchi ixtiyoridagi uslublarni ishlatish", "tadqiqotchi ixtiyoridagi vositalarni ishlatish", "eskirgan ilmiy bilimlarni modernizatsiyalash"]}, {"question": "Ilmiy faoliyatning predmeti:", "correct": "mavjud bo‘lgan empirik va nazariy ma’lumot", "wrongs": ["yangi ilmiy bilimlar", "tadqiqotchidagi mavjud uslublar", "mavjud bo‘lgan empirik va nazariy model"]}, {"question": "Mavzu bo‘yicha ishlash istiqbollarini aniqlashga, ilmiy muammolarni hal qilish yo‘llarini topishga qaratilgan tadqiqotlar -bu?", "correct": "izlanuvchan tadqiqot", "wrongs": ["Fundamental ilmiy tadqiqotlar", "amaliy tadqiqot", "rivojlantirish  tadqiqot"]}, {"question": "Gepatit A virusi markerlariga taalluqli emas:", "correct": "bilirubin", "wrongs": ["anti-HAV", "HA-Ag", "virus RNKsi"]}, {"question": "Klinik ifodalangan gepatitda gepatit A markerlari:", "correct": "IgM, IgG", "wrongs": ["IgG", "virus RNKsi", "aminotransferazalar (AlAT, AsAT)"]}, {"question": "Nanotexnologiya -?", "correct": "nanometrik shkalalar (1-100 nm) oralig‘ida ishlash texnikasi", "wrongs": ["organizm bilan molekulyar ta’sir o‘tkazadigan maxsus vositalar asosida diagnostika, monitoring, davolash, reabilitatsiya, kasalliklarning oldini olish", "shaxsiylashtirilgan, individualizatsiyalangan, tabaqalashtirilgan yoki genomik tibbiyot", "bemorning o‘ziga xos genetik profilini ishlatadi va DNKning ketma-ketligini tahlil qiladi, hatto eng kichik genetik buzilish va buzilishlarni ham aniqlaydi"]}, {"question": "Simulyatsiya -?", "correct": "haqiqiy voqeadan o‘tmasdan tajriba to‘plash uchun ishlatiladigan usul yoki uslub", "wrongs": ["kasalliklarni davolashni soddalashtiradigan ilg‘or dorilarni ishlab chiqish", "shaxsiylashtirilgan, individualizatsiyalangan, tabaqalashtirilgan yoki genomik tibbiyot", "nanometrik shkalalar (1-100 nm) oralig‘ida ishlash texnikasi"]}, {"question": "Modulli o‘qitish texnologiyasi ?", "correct": "faoliyat, baravarlik, texnologiklik, tizimli kvantlash, motivatsiya, modullik, muammolik, kognitiv vizuallik", "wrongs": ["murakkab muammoning yechimini hamkorlikda topish uchun fikrlash jarayonlarini faollashtirish", "utilitlar to‘plami, klasterlarda ishlaydigan taqsimlangan dasturlarni bajarish uchun dasturiy karkas", "bilimlarni amaliyotda qo‘llash usullarini egallash"]}, {"question": "Pedagogik mahorat ?", "correct": "pedagogik texnikani mukammal egallash", "wrongs": ["bilimlarni amaliyotda qo‘llash usullarini egallash", "murakkab muammoning yechimini hamkorlikda topish uchun fikrlash jarayonlarini faollashtirish", "fan sohasida yangi ma’lumotni ishlab chiqish uchun qo‘llanilishi mumkin bo‘lgan foydali ma’lumotlar"]}, {"question": "Epiteliy va biriktiruvchi to’qima orasida qanday tuzilma bo‘ladi:", "correct": "bazal  membrana", "wrongs": ["amorf modda", "kollagen tolalar", "elastik membrana"]}, {"question": "Kasallikning o‘tkir davrida gepatit A etiologiyasini tasdiqlaydigan serologik marker", "correct": "anti-HAV IgM", "wrongs": ["anti-HBe", "anti-HBc IgM", "anti-HAV IgG"]}, {"question": "Gepatit Ye virusi markerlari va ularni aniqlash uslublariga taalluqli emas:", "correct": "autoantitanachalar (IFA)", "wrongs": ["HE-Ag (RIF)", "virus RNKsi  (PSR)", "IgG, IgM (IFA)"]}, {"question": "Gepatit V virusi antigenlariga taalluqli emas", "correct": "HD-core-Ag", "wrongs": ["HVx- Ag", "HVs-Ag", "HVs-Ag"]}, {"question": "Gepatit V virusining faol replikatsiyasining serologik markeri", "correct": "HVe-Ag", "wrongs": ["HVs-Ag", "HVs-Ag", "anti-HVe"]}, {"question": "«Genotip» nima", "correct": "organizmdagi genlar yigindisi", "wrongs": ["eritrotsitlar sistemasidagi barcha antigenlar", "ferment sistemasidagi barcha antigenlar", "leykotsitlar sistemasidagi barcha antigenlar"]}, {"question": "Gepatit D virusining serologik markerlariga taalluqli emas", "correct": "HVs-Ag", "wrongs": ["anti-HDV IgM", "anti-HDV, IgG", "anti-HDV"]}, {"question": "Gepatit G virusining serologik markerlari", "correct": "virus RNKsi, anti-NGV IgM", "wrongs": ["virus DNK si, anti-NGV IgM", "anti-NSV IgM", "anti-NSV"]}, {"question": "Virusli gepatitlarda polimeraz zanjirli reaksiya uslubi ... aniqlash uchun qo‘llaniladi", "correct": "gepatit virusining nuklein kislotalarini", "wrongs": ["gepatit virusining antigenlarini", "spesifik antitanachalarni", "nospesifik antitanachalarni"]}, {"question": "Homiladorlikda HVV o‘tkazilishining yuqori ehtimolligi haqida dalolat beradi:", "correct": "HVs-Ag, HVe-Ag", "wrongs": ["HVs-Ag,anti-HVs", "anti-HVs, anti-HVs", "anti-HVs, anti-HVe"]}, {"question": "Vrach xatosi bu:", "correct": "qilmish", "wrongs": ["jinoyat", "o‘z-o‘ziga ortiqcha ishonish", "evtanaziya"]}, {"question": "Amitoz - bu:", "correct": "to'g'ridan-to'g'ri hujayra bo'linishi", "wrongs": ["bilvosita hujayra bo'linishi", "hujayra bo'linishini kamaytirish", "hujayralar differentsiatsiyasining buzilishi distrofik o'zgarishlar"]}, {"question": "Mitozning birinchi bosqichi:", "correct": "profaza", "wrongs": ["metafaza", "anafaza", "telofaza"]}, {"question": "Lizosomalarning maqsadi:", "correct": "hujayra tomonidan ushlangan moddalarning erishi (hazmlanishi).", "wrongs": ["oqsil va glikogen sintezi", "ATF sintezi", "yog 'sintezi"]}, {"question": "Karioplazma - bu:", "correct": "yadro sharbati", "wrongs": ["hujayraning organoidlardan xoli qismi", "yadro va yadro", "mitoxondriyalar"]}, {"question": "Mitoz - bu:", "correct": "bilvosita hujayra bo'linishi", "wrongs": ["to'g'ridan-to'g'ri hujayra bo'linishi", "qisqartirish bo'limi", "hujayralar differentsiatsiyasining buzilishi"]}, {"question": "Metaplaziya - bu:", "correct": "patologik jarayon sharoitida bir to'qimalarning boshqa to'qimalarga aylanishi", "wrongs": ["hujayralar differentsiatsiyasining buzilishi", "malignizatsiya", "hujayra o'sishining buzilishi"]}, {"question": "Bachadon bo'yni sitologik surtmalarini bo'yashda quyidagi bo'yoqlardan foydalaniladi:", "correct": "barchasi sanab o'tilgan", "wrongs": ["gematoksilin", "Romanovskiy bo'yoq", "Leishman bo'yog'i"]}, {"question": "Ko'krak bezida topilishi mumkin:", "correct": "barcha sanab o'tilgan o'smalar", "wrongs": ["saraton", "melanoma", "limfosarkoma"]}, {"question": "sitolog ishlatiladi:", "correct": "hujayra atipiyasi uchun surtmalarni tekshirish", "wrongs": ["mikroflorani o'rganish", "bakterial ekish", "gormonal holatni aniqlash"]}, {"question": "Virusli gepatit \"A\" yuqish mexanizmi:", "correct": "fekal-og'iz", "wrongs": ["jinsiy", "transmissiv", "havo -tomchi."]}, {"question": "O'tkir infektsiyaning birlamchi namoyon bo'lish bosqichi ko'pincha quyidagicha sodir bo'ladi:", "correct": "yuqumli mononuklyoz", "wrongs": ["o'tkir pankreatit", "enterit", "nefrotik sindrom"]}, {"question": "OITS bilan bog'liq infektsiyalarni nomlang:", "correct": "gerpetik infektsiya, mikobakterioz, sitomegalovirus infektsiyasi, kandidoz, toksoplazmoz, pnevmosistoz, Kaposi sarkomasi", "wrongs": ["amebiaz, shigilloz, giardiaz, enterobioz, streptokokk infektsiyasi, stafilokokk infektsiyasi, opistorxoz", "Lassa viruslari, vesikulyar stomatit, qizamiq,", "suvchechak, parotit keltirib chiqaradigan kasalliklar."]}, {"question": "Preagonal holatning belgilari:", "correct": "AQ/B  70 mm.sm.ust va past, ong chalkashib ketgan", "wrongs": ["ko'z reflekslari yo'q.", "AQ/B aniqlanmagan", "ong yo'q"]}, {"question": "Voyaga etgan odamda ko'krak qafasining siqilishi paytida sternum masofaga siljishi kerak:", "correct": "3,5-5 sm", "wrongs": ["1 sm", "2-3 sm", "6-8 sm"]}, {"question": "Anafilaktik shok uchun dorilar buyuriladi:", "correct": "vena ichiga", "wrongs": ["mushak ichiga", "intradermal tarzda", "teri ostiga"]}, {"question": "Anafilaktik shok uchun adrenalinni yuborish:", "correct": "barcha hollarda ko'rsatilgan", "wrongs": ["past AQ/B  ko'rsatkichlarda", "hamma hollarda ko'rsatilmaydi", "terminal shartlaridan tashqari barcha holatlarda ko'rsatilmagan."]}, {"question": "O'tkir yallig'lanishda yiringli infiltratning prezidentiy hujayralari:", "correct": "neytrofillar", "wrongs": ["limfotsitlar", "epiteliya hujayralari", "plazma hujayralari"]}, {"question": "Fagotsitozning morfologik substrati quyidagi hujayra organoidlari:", "correct": "lizosomalar", "wrongs": ["mitoxondriyalar", "ribosomalar", "Golji kompleksi"]}, {"question": "Traxeya va katta bronxlarning shilliq pardasi normada qoplangan:", "correct": "kop qatlamli silindrik epiteliy", "wrongs": ["qatlamli skuamoz epiteliy", "bir qatorli ustunli epiteliy", "hech qaysi biri"]}, {"question": "Xavli o'smalar uchun eng xususiyat:", "correct": "infiltratsion o'sish", "wrongs": ["sekin o'sish", "kengaygan o'sish", "tez o'sish"]}, {"question": "Saraton to‘qmadan rivojlanadi:", "correct": "epiteliy", "wrongs": ["mushak", "asabiy", "mezenximal"]}, {"question": "Xavli o'sma hujayralarining xarakterli belgilari:", "correct": "barcha sanab o'tilgan belgilar", "wrongs": ["differentsiatsiya buzilishi", "polimorfizm", "anizoxromiya"]}, {"question": "Saraton hujayralari komplekslari quyidagi belgilarga ega:", "correct": "barcha sanab o'tilgan belgilar", "wrongs": ["ko'p qatlamli hujayrali tuzilmalar", "hujayralararo aloqalarning zaiflashishi", "hujayralarning tartibsiz to'planishi,"]}, {"question": "Bachadon tanasida ko'pincha quyidagilar rivojlanadi:", "correct": "adenokarsinoma", "wrongs": ["leyomiosarkoma", "yassihujayrali karsinoma", "adenoyassi hujayrali karsinoma"]}, {"question": "Hujayrada ko'rinmalar:", "correct": "sitoplazmadagi vaqtinchalik shakllanishlar", "wrongs": ["sitoplazmaning doimiy shakllanishi", "vaqtinchalik yadro komponentlari", "yadroning doimiy komponentlari"]}, {"question": "Ribosomalarning asosiy funksiyasi:", "correct": "oqsil sintezi", "wrongs": ["glikogen sintezi", "RNK sintezi", "ajratuvchi"]}, {"question": "Mitoxondriyalarning asosiy funksiyasi:", "correct": "ATF sintezi", "wrongs": ["glikogen sintezi", "yog 'sintezi", "glikogenning"]}, {"question": "Golgi malmulak hujayrada quyidagi funksiyalarni bajaradi:", "correct": "qadoqlash, kondensatsiyalash va oqsil sekretsiyasini olib tashlash", "wrongs": ["uglevodlar sintezida ishtirok etish", "lizosomalarning shakllanishi", "glikoproteinlar sintezida ishtirok etish"]}, {"question": "Hujayra o'limining sitologik belgilariga quyidagilar kiradi:", "correct": "barcha sanab o'tilgan belgilar", "wrongs": ["yadro parchalanishi", "karioliz", "piknoz va karyoreksis"]}, {"question": "\"Xavli atipiya\" tushunchasi:", "correct": "barchasi", "wrongs": ["hujayra giperplaziyasi", "to'qimalarni yo'qotadigan patologik holat", "hujayralar differentsiatsiyasining buzilishi"]}, {"question": "Bo'yalish tuberkulyoz tashxisini aniqlashga yordam beradi:", "correct": "Sil-Nilsenga ko'ra", "wrongs": ["altsiyanli ko'ki", "glikogenga ShIK reaksiyasi", "lipidlarga"]}, {"question": "O'pkada uchrashi mumkin:", "correct": "saratonning barcha sanab o'tilgan shakllari", "wrongs": ["yassihujayrali karsinoma", "bezli saraton", "kichik hujayrali karsinoma"]}, {"question": "Genetik usullar  sud tibbiyot ekspertizasining 2 ta xolatlarida effektivlikka ega", "correct": "Shaxs identifikatsiyasi va biologik karindoshlikni aniklash.", "wrongs": ["Identifikatsiya antigen va antitela", "Guruxli va tipik antigenlarni aniklash.", "Tur va guruhga tegishli anitgenlarni aniklash."]}, {"question": "Meyios - bu:", "correct": "hujayra bo'linishini kamaytirish", "wrongs": ["to'g'ridan-to'g'ri hujayra bo'linishi", "bilvosita hujayra bo'linishi", "hujayralar differentsiatsiyasining buzilishi"]}, {"question": "O'smalarni tashxisining eng axborotli usullari:", "correct": "o'smaning gistologik, sitologik tekshiruvi", "wrongs": ["rentgen tadqiqotlari", "biokimyoviy qon testi", "o'simani nur tekshiruvi"]}, {"question": "«Asfiktik yurak» - bu:", "correct": "yurakning o‘ng bo‘shliqlarini qon bilan to‘lishi", "wrongs": ["yurak gipertrofiyasi", "yurakning barcha bo‘shliqlarini qon bilan to‘lishi", "yurak sklerozi"]}, {"question": "Kachon va kim tomonidan «spesifik barmok izlari»  odam  DNK si nazariyasi taklif etilgan:", "correct": "Djeffris 1985 g", "wrongs": ["P. Gill, 1986 g", "P. Ivanov, 1991", "S. Sonson, 1984"]}];   // BARCHA savollar
+let DATA = [];             // Joriy tanlangan savollar
+let correctAnswers = 0;
+let answeredQuestions = 0;
+let totalQuestions = 0;
+
+function shuffleArray(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function sampleWithoutReplacement(arr, k) {
+  const copy = arr.slice();
+  shuffleArray(copy);
+  return copy.slice(0, Math.min(k, copy.length));
+}
+
+// Foydalanuvchi kiritgan sonda tanlash
+function resetData() {
+  const el = document.getElementById('questionCount');
+  let userCount = parseInt(el.value, 10);
+  if (isNaN(userCount)) userCount = 100;
+  userCount = Math.max(1, Math.min(userCount, ALL.length)); // 1..ALL.length
+  el.value = userCount; // normallashtirib qo'yamiz
+  DATA = sampleWithoutReplacement(ALL, userCount);
+}
+
+function updateScore() {
+  totalQuestions = DATA.length;
+  document.getElementById('score').textContent = (correctAnswers + ' / ' + totalQuestions);
+  const percentage = totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
+  const progress = totalQuestions > 0 ? (answeredQuestions / totalQuestions) * 100 : 0;
+  document.getElementById('progress').style.width = progress + '%';
+
+  if (answeredQuestions === totalQuestions && totalQuestions > 0) {
+    showFinalResult(percentage);
+  }
+}
+
+function showFinalResult(percentage) {
+  const finalResult = document.getElementById('finalResult');
+  const finalScore = document.getElementById('finalScore');
+  const finalMessage = document.getElementById('finalMessage');
+
+  finalScore.textContent = Math.round(percentage) + '%';
+
+  let message = '';
+  if (percentage >= 90) {
+    message = '🏆 Ajoyib! Siz mukammal natija ko\'rsatdingiz!';
+    finalResult.style.background = 'linear-gradient(135deg, #ff6b6b, #feca57)';
+  } else if (percentage >= 75) {
+    message = '🎯 Juda yaxshi! Siz ko\'p savolga to\'g\'ri javob berdingiz!';
+    finalResult.style.background = 'linear-gradient(135deg, #48dbfb, #0abde3)';
+  } else if (percentage >= 50) {
+    message = '👍 Yaxshi! Lekin yana ham yaxshiroq qilishingiz mumkin!';
+    finalResult.style.background = 'linear-gradient(135deg, #feca57, #ff9ff3)';
+  } else {
+    message = '📚 Yana bir bor urinib ko\'ring! Bilimlaringizni mustahkamlang!';
+    finalResult.style.background = 'linear-gradient(135deg, #fd79a8, #e17055)';
+  }
+
+  finalMessage.textContent = message;
+  finalResult.style.display = 'block';
+  finalResult.scrollIntoView({ behavior: 'smooth' });
+}
+
+function makeQuestionCard(item, idx) {
+  const div = document.createElement('div');
+  div.className = 'qcard';
+
+  const title = document.createElement('div');
+  title.className = 'qtitle';
+  title.textContent = ((idx + 1) + '. ' + item.question);
+  div.appendChild(title);
+
+  // Variantlar + shuffle
+  const options = [{ text: item.correct, isCorrect: true }]
+    .concat((item.wrongs || []).map(w => ({ text: w, isCorrect: false })));
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
+  const box = document.createElement('div');
+  box.className = 'options';
+  let answered = false;
+
+  options.forEach((opt, optIdx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.type = 'button';
+    btn.textContent = String.fromCharCode(65 + optIdx) + ") " + opt.text;
+
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      answered = true;
+      answeredQuestions++;
+
+      // Barcha tugmalarni o'chirish
+      box.querySelectorAll('button.opt').forEach(b => b.disabled = true);
+
+      if (opt.isCorrect) {
+        btn.classList.add('correct');
+        msg.innerHTML = '<span class="ok">✅ To\'g\'ri!</span>';
+        correctAnswers++;
+      } else {
+        btn.classList.add('wrong');
+        msg.innerHTML = '<span class="bad">❌ Noto\'g\'ri!</span>';
+        // To'g'ri javobni ko'rsatish (prefiksni olib tashlab, to'liq tenglik bilan)
+        for (const b of box.querySelectorAll('button.opt')) {
+          const label = b.textContent.replace(/^\w\)\s+/, '');
+          if (label === String(item.correct).trim()) {
+            b.classList.add('correct');
+            break;
+          }
+        }
+      }
+
+      updateScore();
+    });
+
+    box.appendChild(btn);
+  });
+
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+  div.appendChild(box);
+  div.appendChild(msg);
+
+  return div;
+}
+
+function renderAll() {
+  const root = document.getElementById('container');
+  root.innerHTML = '';
+  document.getElementById('finalResult').style.display = 'none';
+
+  // Joriy tanlangan savollar soni
+  document.getElementById('counter').textContent = DATA.length + ' ta savol';
+
+  if (DATA.length === 0) {
+    root.innerHTML = '<div style="text-align: center; padding: 50px; font-size: 18px; color: #666;">⚠️ Savollar topilmadi. Excel faylingizdagi ustun nomlarini tekshiring.</div>';
+    return;
+  }
+
+  DATA.forEach((item, i) => {
+    root.appendChild(makeQuestionCard(item, i));
+  });
+}
+
+function restartTest() {
+  correctAnswers = 0;
+  answeredQuestions = 0;
+  document.getElementById('finalResult').style.display = 'none';
+  resetData();     // Foydalanuvchi kiritgan son bo'yicha qaytadan tanlash
+  renderAll();
+  updateScore();
+  window.scrollTo(0, 0);
+}
+
+// Tugmalar
+document.getElementById('reshuffle').addEventListener('click', () => {
+  if (answeredQuestions === 0) {
+    resetData();    // Bazadan qayta tanlash
+    renderAll();
+    updateScore();
+  } else {
+    if (confirm('Qayta tanlash uchun testni qayta boshlash kerak. Davom etasizmi?')) {
+      restartTest();
+    }
+  }
+});
+
+document.getElementById('restart').addEventListener('click', () => {
+  if (answeredQuestions === 0 || confirm('Testni qayta boshlashni xohlaysizmi? Barcha javoblar o\'chiriladi.')) {
+    restartTest();
+  }
+});
+
+// Input: Enter bosilganda avtomatik yangilash (yoki tasdiqlab restart)
+document.getElementById('questionCount').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    if (answeredQuestions === 0) {
+      resetData();
+      renderAll();
+      updateScore();
+    } else {
+      if (confirm('Kiritilgan son bo\'yicha qayta tanlash uchun testni qayta boshlash kerak. Davom etasizmi?')) {
+        restartTest();
+      }
+    }
+  }
+});
+
+// Boshlang'ich yuklash
+resetData();
+renderAll();
+updateScore();
+</script>
+</body>
+</html>
